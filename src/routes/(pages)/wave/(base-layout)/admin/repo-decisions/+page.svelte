@@ -14,12 +14,10 @@
   import {
     approveWaveProgramRepo,
     findWaveProgramRepoApplications,
+    MAX_REPO_APPLICATION_LOOKUP_NAMES,
     rejectWaveProgramRepo,
   } from '$lib/utils/wave/wavePrograms';
-  import type {
-    WaveProgramRepoStatus,
-    WaveProgramRepoWithDetailsDto,
-  } from '$lib/utils/wave/types/waveProgram';
+  import type { WaveProgramRepoWithDetailsDto } from '$lib/utils/wave/types/waveProgram';
   import { isHttpError } from '@sveltejs/kit';
   import { parseRepoList } from './parse-repo-list';
   import { describeDecisionError } from './describe-decision-error';
@@ -29,8 +27,6 @@
   // Must match MALWARE_REJECTION_REASON in the wave backend (wave-program.service.ts).
   const MALWARE_REJECTION_REASON =
     'Malicious files were found in this repository. All members of your org were emailed the details and next steps.';
-  // Backend lookup cap per request.
-  const LOOKUP_CHUNK = 100;
   // Matches the backend limit on `rejectionReason`.
   const MAX_REASON_LENGTH = 5000;
   const REPOS_PLACEHOLDER = 'https://github.com/owner/repo\nowner/another-repo';
@@ -128,6 +124,9 @@
     invalidEntries = parsed.invalid;
     results = {};
     forbiddenProgramName = null;
+    // A new list needs a fresh opt-in for the dangerous cases.
+    includeMalware = false;
+    includeApproved = false;
 
     if (parsed.repoFullNames.length === 0) {
       rows = [];
@@ -139,17 +138,11 @@
     try {
       await lookUpOrExplainForbidden(programId, async () => {
         const byName: Record<string, WaveProgramRepoWithDetailsDto> = {};
-        const statuses: WaveProgramRepoStatus[] = ['pending', 'rejected', 'approved'];
-        for (const names of chunk(parsed.repoFullNames, LOOKUP_CHUNK)) {
-          const responses = await Promise.all(
-            statuses.map((status) =>
-              findWaveProgramRepoApplications(fetch, programId, status, names),
-            ),
-          );
-          for (const response of responses) {
-            for (const app of response.data) {
-              byName[app.repo.gitHubRepoFullName.toLowerCase()] = app;
-            }
+        // One chunk at a time: each request builds full details per repo on the backend.
+        for (const names of chunk(parsed.repoFullNames, MAX_REPO_APPLICATION_LOOKUP_NAMES)) {
+          const response = await findWaveProgramRepoApplications(fetch, programId, names);
+          for (const app of response.data) {
+            byName[app.repo.gitHubRepoFullName.toLowerCase()] = app;
           }
         }
         rows = parsed.repoFullNames.map((fullName) => ({

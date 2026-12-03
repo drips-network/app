@@ -1,3 +1,4 @@
+import z from 'zod';
 import { authenticatedCall } from './call';
 import { toFilterParams } from './types/filter';
 import {
@@ -155,24 +156,22 @@ export async function getPendingWaveProgramRepos(
   );
 }
 
+/** Backend cap on names per lookup request; callers chunk longer lists. */
+export const MAX_REPO_APPLICATION_LOOKUP_NAMES = 20;
+
 /**
- * Looks up a program's applications for specific repos (`owner/repo`, case-insensitive) in one
- * status. The backend caps a lookup at 100 names, so callers chunk longer lists.
+ * Looks up a program's applications for specific repos (`owner/repo`, case-insensitive), in any
+ * status. Repos with no application in the program are left out of the result.
  */
 export async function findWaveProgramRepoApplications(
   f = fetch,
   waveProgramId: string,
-  status: WaveProgramRepoStatus,
   repoFullNames: string[],
 ) {
-  const params = new URLSearchParams({
-    status,
-    limit: '100',
-    repoFullNames: repoFullNames.join(','),
-  });
+  const params = new URLSearchParams({ repoFullNames: repoFullNames.join(',') });
   return parseRes(
-    paginatedResponseSchema(waveProgramRepoWithDetailsDtoSchema),
-    await authenticatedCall(f, `/api/wave-programs/${waveProgramId}/repos/pending?${params}`),
+    z.object({ data: z.array(waveProgramRepoWithDetailsDtoSchema) }),
+    await authenticatedCall(f, `/api/wave-programs/${waveProgramId}/repos/applications?${params}`),
   );
 }
 
