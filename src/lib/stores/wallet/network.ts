@@ -83,6 +83,11 @@ export type Network = {
   retroFunding: DripsRetroFundingConfig;
   orcids: boolean;
   readOnlyMode: boolean;
+  /**
+   * Hides all UI for moving funds into Drips (top-ups, streams, donations), while leaving
+   * collecting and withdrawing available.
+   */
+  depositsDisabled: boolean;
 };
 
 type DripsRetroFundingConfig =
@@ -163,13 +168,14 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
         'Funds from projects, streams and Drip Lists on Ethereum settle and become collectable on the last Thursday of each month.',
     },
     alternativeChainMode: false,
-    gelatoRelayAvailable: true,
+    gelatoRelayAvailable: false,
     gaslessTransactions: false,
     addToWalletConfig: undefined,
     enableEns: true,
     retroFunding: { enabled: false },
     orcids: false,
     readOnlyMode: false,
+    depositsDisabled: false,
   },
   [80002]: {
     chainId: 80002,
@@ -208,13 +214,14 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
         'Funds from projects, streams and Drip Lists settle and become collectable on the last Thursday of each month.',
     },
     alternativeChainMode: true,
-    gelatoRelayAvailable: true,
+    gelatoRelayAvailable: false,
     gaslessTransactions: false,
     addToWalletConfig: undefined,
     enableEns: true,
     retroFunding: { enabled: false },
     orcids: false,
     readOnlyMode: false,
+    depositsDisabled: false,
   },
   [11155420]: {
     chainId: 11155420,
@@ -253,13 +260,14 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
         'Funds from projects, streams and Drip Lists settle and become collectable on the last Thursday of each month.',
     },
     alternativeChainMode: true,
-    gelatoRelayAvailable: true,
+    gelatoRelayAvailable: false,
     gaslessTransactions: false,
     addToWalletConfig: undefined,
     enableEns: true,
     retroFunding: { enabled: false },
     orcids: false,
     readOnlyMode: false,
+    depositsDisabled: false,
   },
   [11155111]: {
     chainId: 11155111,
@@ -317,6 +325,7 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
     },
     orcids: true,
     readOnlyMode: false,
+    depositsDisabled: false,
   },
   [31337]: {
     chainId: 31337,
@@ -376,6 +385,7 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
     },
     orcids: true,
     readOnlyMode: false,
+    depositsDisabled: false,
   },
   [84532]: {
     chainId: 84532,
@@ -414,13 +424,14 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
         'Funds from projects, streams and Drip Lists settle and become collectable on the last Thursday of each month.',
     },
     alternativeChainMode: true,
-    gelatoRelayAvailable: true,
+    gelatoRelayAvailable: false,
     gaslessTransactions: false,
     addToWalletConfig: undefined,
     enableEns: true,
     retroFunding: { enabled: false },
     orcids: false,
     readOnlyMode: false,
+    depositsDisabled: false,
   },
   [314]: {
     chainId: 314,
@@ -495,7 +506,8 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
       },
     },
     orcids: false,
-    readOnlyMode: false,
+    readOnlyMode: true,
+    depositsDisabled: true,
   },
   [1088]: {
     chainId: 1088,
@@ -534,8 +546,8 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
         'Funds from projects, streams and Drip Lists on Metis settle and become collectable once per day.',
     },
     alternativeChainMode: true,
-    gelatoRelayAvailable: true,
-    gaslessTransactions: true,
+    gelatoRelayAvailable: false,
+    gaslessTransactions: false,
     addToWalletConfig: {
       blockExplorerUrls: ['https://explorer.metis.io/'],
       nativeCurrency: {
@@ -549,6 +561,7 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
     retroFunding: { enabled: false },
     orcids: false,
     readOnlyMode: true,
+    depositsDisabled: false,
   },
   [10]: {
     chainId: 10,
@@ -587,8 +600,8 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
         'Funds from projects, streams and Drip Lists on Optimism settle and become collectable once per day.',
     },
     alternativeChainMode: true,
-    gelatoRelayAvailable: true,
-    gaslessTransactions: true,
+    gelatoRelayAvailable: false,
+    gaslessTransactions: false,
     addToWalletConfig: {
       blockExplorerUrls: ['https://optimistic.etherscan.io/'],
       nativeCurrency: {
@@ -602,6 +615,7 @@ export const NETWORK_CONFIG: ValueForEachSupportedChain<Network> = {
     retroFunding: { enabled: false },
     orcids: false,
     readOnlyMode: false,
+    depositsDisabled: false,
   },
 };
 
