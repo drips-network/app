@@ -69,36 +69,49 @@
     email: 'mailto:',
   };
 
+  const MAILTO_PREFIX = /^mailto:/i;
+
+  function parseHttpUrl(input: string): URL | null {
+    if (!/^https?:\/\//i.test(input)) return null;
+    try {
+      return new URL(input);
+    } catch {
+      return null;
+    }
+  }
+
   let origin = $derived(supportedOrigins[network]);
+  let shouldLink = $derived(
+    origin !== undefined &&
+      (network !== 'com.discord' || /^\d+$/.test(value) || parseHttpUrl(value) !== null),
+  );
 
   // handle people putting full URLs in their ENS records
   function getURLFromENSRecordValue(url: string) {
     if (network === 'email') {
-      return url.startsWith('mailto:') ? url : `mailto:${url}`;
+      return `mailto:${url.replace(MAILTO_PREFIX, '')}`;
     }
-    try {
-      const validURL = new URL(url);
+    const validURL = parseHttpUrl(url);
+    if (validURL) {
       return validURL.href;
-    } catch {
-      // Strip leading @ for handle-based social networks
-      const cleanedValue =
-        network === 'org.telegram' || network === 'com.instagram' || network === 'com.twitter'
-          ? url.replace(/^@/, '')
-          : url;
-      return `${origin}${cleanedValue}`;
     }
+    // Strip leading @ for handle-based social networks
+    const cleanedValue =
+      network === 'org.telegram' || network === 'com.instagram' || network === 'com.twitter'
+        ? url.replace(/^@/, '')
+        : url;
+    return `${origin}${cleanedValue}`;
   }
 
   function formatValue(input: string) {
     if (network === 'email') {
-      return input.replace(/^mailto:/i, '');
+      return input.replace(MAILTO_PREFIX, '');
     }
-    try {
-      const url = new URL(input);
+    const url = parseHttpUrl(input);
+    if (url) {
       return url.host + (url.pathname !== '/' ? url.pathname : '');
-    } catch {
-      return input.replaceAll('http://', '').replaceAll('https://', '');
     }
+    return input.replaceAll('http://', '').replaceAll('https://', '');
   }
 
   const SvelteComponent = $derived(icon);
@@ -110,16 +123,18 @@
     <a class="typo-text mouse:hover:underline" href={getURLFromENSRecordValue(value)}
       >{formatValue(value)}</a
     >
-  {:else if origin !== undefined}
+  {:else if shouldLink}
     <a
       target="_blank"
       rel="noreferrer"
       class="typo-text mouse:hover:underline"
       href={buildExternalUrl(getURLFromENSRecordValue(value))}>{formatValue(value)}</a
     >
-  {:else if network === 'ethereum'}
+  {:else}
     <Tooltip text={value} copyable>
-      <div class="typo-text tabular-nums">{formatAddress(value)}</div>
+      <div class="typo-text" class:tabular-nums={network === 'ethereum'}>
+        {network === 'ethereum' ? formatAddress(value) : value}
+      </div>
       {#snippet tooltip_content()}
         {value}
       {/snippet}

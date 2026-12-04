@@ -99,4 +99,70 @@ describe('social-link.svelte', () => {
       `/external/${encodeURIComponent('https://t.me/custom_channel')}`,
     );
   });
+
+  it('renders plain text without link for non-numeric Discord usernames', () => {
+    render(SocialLink, {
+      props: {
+        network: 'com.discord',
+        value: 'alice#1234',
+      },
+    });
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('alice#1234')).toBeInTheDocument();
+  });
+
+  it('links Discord values that are full http/https URLs', () => {
+    render(SocialLink, {
+      props: {
+        network: 'com.discord',
+        value: 'https://discord.gg/drips',
+      },
+    });
+
+    const link = screen.getByRole('link', { name: 'discord.gg/drips' });
+    expect(link.getAttribute('href')).toBe(
+      `/external/${encodeURIComponent('https://discord.gg/drips')}`,
+    );
+  });
+
+  it('treats handles containing colons as handles rather than URL schemes', () => {
+    render(SocialLink, {
+      props: {
+        network: 'org.telegram',
+        value: 'foo:bar',
+      },
+    });
+
+    const link = screen.getByRole('link', { name: 'foo:bar' });
+    expect(link.getAttribute('href')).toBe(
+      `/external/${encodeURIComponent('https://t.me/foo:bar')}`,
+    );
+  });
+
+  it('strips leading @ for Twitter handles in link target', () => {
+    render(SocialLink, {
+      props: {
+        network: 'com.twitter',
+        value: '@dripsnetwork',
+      },
+    });
+
+    const link = screen.getByRole('link', { name: '@dripsnetwork' });
+    expect(link.getAttribute('href')).toBe(
+      `/external/${encodeURIComponent('https://twitter.com/dripsnetwork')}`,
+    );
+  });
+
+  it('handles case-insensitive mailto: prefixes in email records', () => {
+    render(SocialLink, {
+      props: {
+        network: 'email',
+        value: 'MAILTO:team@drips.network',
+      },
+    });
+
+    const link = screen.getByRole('link', { name: 'team@drips.network' });
+    expect(link.getAttribute('href')).toBe('mailto:team@drips.network');
+  });
 });
