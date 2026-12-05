@@ -90,6 +90,10 @@
     invalidEntries = parsed.invalid;
     results = {};
     forbiddenProgramName = null;
+    // Drop the previous list up front, so a failed lookup can't leave it on screen with an active
+    // Approve/Reject button for repos the user meant to replace.
+    rows = null;
+    lookedUpProgramId = null;
 
     if (parsed.repoFullNames.length === 0) {
       rows = [];
