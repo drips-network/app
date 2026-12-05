@@ -21,6 +21,7 @@
   import { parseRepoList } from './parse-repo-list';
   import { describeDecisionError } from './describe-decision-error';
   import { isMalware, skipReason, type DecisionAction } from './skip-reason';
+  import { lookUpApplications, type LookupRow } from './look-up-applications';
 
   let { data } = $props();
 
@@ -30,10 +31,7 @@
 
   type Action = DecisionAction;
   type RowResult = { state: 'running' | 'done' | 'failed'; message?: string };
-  type Row = {
-    fullName: string;
-    application: WaveProgramRepoWithDetailsDto | null;
-  };
+  type Row = LookupRow;
 
   // The user's pick; falls back to the first program until they choose one.
   let chosenProgramId = $state<string | undefined>(undefined);
@@ -63,12 +61,6 @@
   let eligible = $derived(
     rows ? rows.filter((r) => skipReason(r.application, action) === null) : [],
   );
-
-  function chunk<T>(items: T[], size: number): T[][] {
-    const out: T[][] = [];
-    for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
-    return out;
-  }
 
   /**
    * Access is decided by the API: program admins can review their own programs, users with
@@ -108,18 +100,11 @@
     lookingUp = true;
     try {
       await lookUpOrExplainForbidden(programId, async () => {
-        const byName: Record<string, WaveProgramRepoWithDetailsDto> = {};
-        // One chunk at a time: each request builds full details per repo on the backend.
-        for (const names of chunk(parsed.repoFullNames, MAX_REPO_APPLICATION_LOOKUP_NAMES)) {
-          const response = await findWaveProgramRepoApplications(fetch, programId, names);
-          for (const app of response.data) {
-            byName[app.repo.gitHubRepoFullName.toLowerCase()] = app;
-          }
-        }
-        rows = parsed.repoFullNames.map((fullName) => ({
-          fullName,
-          application: byName[fullName] ?? null,
-        }));
+        rows = await lookUpApplications(
+          parsed.repoFullNames,
+          MAX_REPO_APPLICATION_LOOKUP_NAMES,
+          (names) => findWaveProgramRepoApplications(fetch, programId, names),
+        );
         lookedUpProgramId = programId;
       });
     } finally {
