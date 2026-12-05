@@ -22,6 +22,7 @@
   import { describeDecisionError } from './describe-decision-error';
   import { isMalware, skipReason, type DecisionAction } from './skip-reason';
   import { lookUpApplications, type LookupRow } from './look-up-applications';
+  import { runDecisions, type RowResult } from './run-decisions';
 
   let { data } = $props();
 
@@ -30,7 +31,6 @@
   const REPOS_PLACEHOLDER = 'https://github.com/owner/repo\nowner/another-repo';
 
   type Action = DecisionAction;
-  type RowResult = { state: 'running' | 'done' | 'failed'; message?: string };
   type Row = LookupRow;
 
   // The user's pick; falls back to the first program until they choose one.
@@ -116,38 +116,25 @@
     if (!lookedUpProgramId || eligible.length === 0) return;
     const programId = lookedUpProgramId;
     const targets = [...eligible];
-    const verb = action === 'approve' ? 'Approve' : 'Reject';
+    const decision = action;
+    const reasonToSend = trimmedReason.length > 0 ? trimmedReason : undefined;
+    const verb = decision === 'approve' ? 'Approve' : 'Reject';
 
     await doWithConfirmationModal(
       `${verb} ${targets.length} repo${targets.length === 1 ? '' : 's'} in ${programName}? Each org is notified.`,
       async () => {
         running = true;
         try {
-          for (const row of targets) {
-            const app = row.application!;
-            results[row.fullName] = { state: 'running' };
-            try {
-              if (action === 'approve') {
-                await approveWaveProgramRepo(fetch, programId, app.repo.id);
-              } else {
-                await rejectWaveProgramRepo(
-                  fetch,
-                  programId,
-                  app.repo.id,
-                  trimmedReason.length > 0 ? trimmedReason : undefined,
-                );
-              }
-              results[row.fullName] = {
-                state: 'done',
-                message: action === 'approve' ? 'Approved' : 'Rejected',
-              };
-            } catch (e) {
-              results[row.fullName] = {
-                state: 'failed',
-                message: describeDecisionError(e, action),
-              };
-            }
-          }
+          await runDecisions(
+            targets,
+            decision,
+            (app) =>
+              decision === 'approve'
+                ? approveWaveProgramRepo(fetch, programId, app.repo.id)
+                : rejectWaveProgramRepo(fetch, programId, app.repo.id, reasonToSend),
+            (e) => describeDecisionError(e, decision),
+            (fullName, result) => (results[fullName] = result),
+          );
         } finally {
           running = false;
         }
