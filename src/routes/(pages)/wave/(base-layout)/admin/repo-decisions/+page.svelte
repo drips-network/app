@@ -116,6 +116,14 @@
     }
   }
 
+  /**
+   * Old results would hide what the next action does to a row (the Result column shows a result
+   * before "Will …" or "Skipped"), so they're cleared when the action changes and when a run starts.
+   */
+  function clearResults() {
+    results = {};
+  }
+
   async function run() {
     if (!lookedUpProgramId || eligible.length === 0) return;
     const programId = lookedUpProgramId;
@@ -128,6 +136,8 @@
       `${verb} ${targets.length} repo${targets.length === 1 ? '' : 's'} in ${programName}? Each org is notified.`,
       async () => {
         running = true;
+        // Each run reports only its own results.
+        clearResults();
         try {
           await runDecisions(
             targets,
@@ -240,6 +250,7 @@
               name="action"
               value="approve"
               bind:group={action}
+              onchange={clearResults}
               disabled={running}
             /> Approve</label
           >
@@ -249,6 +260,7 @@
               name="action"
               value="reject"
               bind:group={action}
+              onchange={clearResults}
               disabled={running}
             /> Reject</label
           >
