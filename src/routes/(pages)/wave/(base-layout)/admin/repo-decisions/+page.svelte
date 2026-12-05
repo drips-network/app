@@ -4,7 +4,6 @@
   import Button from '$lib/components/button/button.svelte';
   import Dropdown from '$lib/components/dropdown/dropdown.svelte';
   import TextArea from '$lib/components/text-area/text-area.svelte';
-  import Checkbox from '$lib/components/checkbox/checkbox.svelte';
   import FormField from '$lib/components/form-field/form-field.svelte';
   import AnnotationBox from '$lib/components/annotation-box/annotation-box.svelte';
   import Check from '$lib/components/icons/Check.svelte';
@@ -21,17 +20,15 @@
   import { isHttpError } from '@sveltejs/kit';
   import { parseRepoList } from './parse-repo-list';
   import { describeDecisionError } from './describe-decision-error';
+  import { isMalware, skipReason, type DecisionAction } from './skip-reason';
 
   let { data } = $props();
 
-  // Must match MALWARE_REJECTION_REASON in the wave backend (wave-program.service.ts).
-  const MALWARE_REJECTION_REASON =
-    'Malicious files were found in this repository. All members of your org were emailed the details and next steps.';
   // Matches the backend limit on `rejectionReason`.
   const MAX_REASON_LENGTH = 5000;
   const REPOS_PLACEHOLDER = 'https://github.com/owner/repo\nowner/another-repo';
 
-  type Action = 'approve' | 'reject';
+  type Action = DecisionAction;
   type RowResult = { state: 'running' | 'done' | 'failed'; message?: string };
   type Row = {
     fullName: string;
@@ -44,8 +41,6 @@
   let input = $state('');
   let action = $state<Action>('approve');
   let reason = $state('');
-  let includeMalware = $state(false);
-  let includeApproved = $state(false);
 
   let rows = $state<Row[] | null>(null);
   let invalidEntries = $state<string[]>([]);
@@ -65,29 +60,8 @@
   let trimmedReason = $derived(reason.trim());
   let reasonTooLong = $derived(trimmedReason.length > MAX_REASON_LENGTH);
 
-  function isMalware(application: WaveProgramRepoWithDetailsDto | null) {
-    return application?.rejectionReason === MALWARE_REJECTION_REASON;
-  }
-
-  /** Why a row won't be sent for the chosen action, or null if it will be. */
-  function skipReason(row: Row): string | null {
-    const app = row.application;
-    if (!app) return 'No application in this program';
-    if (action === 'approve') {
-      if (app.status === 'approved') return 'Already approved';
-      if (isMalware(app) && !includeMalware) return 'Malware rejection (tick the box to include)';
-      return null;
-    }
-    if (app.status === 'rejected') return 'Already rejected';
-    if (app.status === 'approved' && !includeApproved)
-      return 'Approved and live (tick the box to include)';
-    return null;
-  }
-
-  let eligible = $derived(rows ? rows.filter((r) => skipReason(r) === null) : []);
-  let malwareCount = $derived(rows ? rows.filter((r) => isMalware(r.application)).length : 0);
-  let approvedCount = $derived(
-    rows ? rows.filter((r) => r.application?.status === 'approved').length : 0,
+  let eligible = $derived(
+    rows ? rows.filter((r) => skipReason(r.application, action) === null) : [],
   );
 
   function chunk<T>(items: T[], size: number): T[][] {
@@ -124,9 +98,6 @@
     invalidEntries = parsed.invalid;
     results = {};
     forbiddenProgramName = null;
-    // A new list needs a fresh opt-in for the dangerous cases.
-    includeMalware = false;
-    includeApproved = false;
 
     if (parsed.repoFullNames.length === 0) {
       rows = [];
@@ -161,15 +132,9 @@
     const programId = lookedUpProgramId;
     const targets = [...eligible];
     const verb = action === 'approve' ? 'Approve' : 'Reject';
-    const extra =
-      action === 'approve' && targets.some((r) => isMalware(r.application))
-        ? ' This includes repos rejected for MALWARE: only continue if their malicious files are confirmed removed.'
-        : action === 'reject' && targets.some((r) => r.application?.status === 'approved')
-          ? ' This includes APPROVED repos: they will be removed from the program.'
-          : '';
 
     await doWithConfirmationModal(
-      `${verb} ${targets.length} repo${targets.length === 1 ? '' : 's'} in ${programName}? Each org is notified.${extra}`,
+      `${verb} ${targets.length} repo${targets.length === 1 ? '' : 's'} in ${programName}? Each org is notified.`,
       async () => {
         running = true;
         try {
@@ -225,7 +190,7 @@
     header={{
       label: 'Repo decisions',
       infoTooltip:
-        'Approve or reject several repo applications at once, including re-approving rejected repos. Uses the same endpoints as the per-program review page.',
+        "Approve or reject pending repo applications, or re-approve rejected ones, several at once. Repos rejected for malware and approved repos can't be changed here. Uses the same endpoints as the per-program review page.",
     }}
     skeleton={{ loaded: true }}
   >
@@ -313,24 +278,7 @@
           >
         </div>
 
-        {#if action === 'approve' && malwareCount > 0}
-          <Checkbox
-            bind:checked={includeMalware}
-            label="Include {malwareCount} repo{malwareCount === 1
-              ? ''
-              : 's'} rejected for malware (only if the malicious files are confirmed removed)"
-          />
-        {/if}
-
         {#if action === 'reject'}
-          {#if approvedCount > 0}
-            <Checkbox
-              bind:checked={includeApproved}
-              label="Include {approvedCount} approved repo{approvedCount === 1
-                ? ''
-                : 's'} (removes them from the program)"
-            />
-          {/if}
           <FormField
             title="Reason"
             description="Optional. One reason for every rejected repo; stored and sent with the rejection notification."
@@ -382,7 +330,7 @@
           </thead>
           <tbody>
             {#each rows as row (row.fullName)}
-              {@const skip = skipReason(row)}
+              {@const skip = skipReason(row.application, action)}
               {@const result = results[row.fullName]}
               <tr class:skipped={skip !== null && !result}>
                 <td class="repo">
