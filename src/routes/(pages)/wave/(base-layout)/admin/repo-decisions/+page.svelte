@@ -83,11 +83,25 @@
     }
   }
 
+  // The exact list and program of the last lookup, so "Refresh statuses" reloads them even if the
+  // textarea or the dropdown changed since.
+  let lookedUpNames = $state<string[]>([]);
+
+  /** Looks up the pasted list in the selected program. */
   async function lookUp() {
     if (!waveProgramId) return;
-    const programId = waveProgramId;
     const parsed = parseRepoList(input);
     invalidEntries = parsed.invalid;
+    await loadRows(waveProgramId, parsed.repoFullNames);
+  }
+
+  /** Reloads the statuses of the list and program that were last looked up. */
+  async function refreshStatuses() {
+    if (!lookedUpProgramId) return;
+    await loadRows(lookedUpProgramId, lookedUpNames);
+  }
+
+  async function loadRows(programId: string, names: string[]) {
     results = {};
     forbiddenProgramName = null;
     // Drop the previous list up front, so a failed lookup can't leave it on screen with an active
@@ -95,8 +109,9 @@
     rows = null;
     lookedUpProgramId = null;
 
-    if (parsed.repoFullNames.length === 0) {
+    if (names.length === 0) {
       rows = [];
+      lookedUpNames = [];
       lookedUpProgramId = programId;
       return;
     }
@@ -104,11 +119,10 @@
     lookingUp = true;
     try {
       await lookUpOrExplainForbidden(programId, async () => {
-        rows = await lookUpApplications(
-          parsed.repoFullNames,
-          MAX_REPO_APPLICATION_LOOKUP_NAMES,
-          (names) => findWaveProgramRepoApplications(fetch, programId, names),
+        rows = await lookUpApplications(names, MAX_REPO_APPLICATION_LOOKUP_NAMES, (chunk) =>
+          findWaveProgramRepoApplications(fetch, programId, chunk),
         );
+        lookedUpNames = names;
         lookedUpProgramId = programId;
       });
     } finally {
@@ -299,7 +313,7 @@
             <span class="typo-text-small dim"
               >{doneCount} done{failedCount ? `, ${failedCount} failed` : ''}</span
             >
-            <Button size="small" variant="normal" disabled={running} onclick={lookUp}
+            <Button size="small" variant="normal" disabled={running} onclick={refreshStatuses}
               >Refresh statuses</Button
             >
           {/if}
