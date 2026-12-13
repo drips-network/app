@@ -61,7 +61,7 @@
     | { state: 'loading' }
     | { state: 'not_found'; query: string }
     | { state: 'error'; message: string }
-    | { state: 'done'; user: AdminUserLookupResult; entries: BannedUser[] };
+    | { state: 'done'; query: string; user: AdminUserLookupResult; entries: BannedUser[] };
 
   let statusCheck = $state<StatusCheck>({ state: 'idle' });
   let statusCheckToken = 0;
@@ -71,14 +71,22 @@
     statusCheck = { state: 'idle' };
   }
 
-  /** The loaded list is only complete when no type or category filter is set. */
+  /**
+   * The loaded list is only complete when it was loaded without a type or
+   * category filter. This reads `data.type` / `data.category` (what `bans` was
+   * actually loaded with), not the dropdown values: those change at once, while
+   * `bans` keeps the old filtered rows until the reload finishes.
+   */
   async function loadAllActiveEntries(): Promise<BannedUser[]> {
-    if (typeFilter === 'all' && categoryFilter === 'all') return bans;
+    if (!data.type && !data.category) return bans;
     return getAllPaginated((p, limit) => listBans(fetch, { pagination: { page: p, limit } }));
   }
 
-  async function checkStatus() {
-    const query = searchQuery.trim().replace(/^@/, '');
+  /**
+   * @param query What to check. Defaults to the search box; `refresh` passes
+   * the query behind the result on screen so it re-checks that same account.
+   */
+  async function checkStatus(query = searchQuery.trim().replace(/^@/, '')) {
     if (!query) {
       resetStatusCheck();
       return;
@@ -99,7 +107,7 @@
       const entries = findActiveRestrictions(await loadAllActiveEntries(), user.gitHubUserId);
       if (token !== statusCheckToken) return;
 
-      statusCheck = { state: 'done', user, entries };
+      statusCheck = { state: 'done', query, user, entries };
     } catch (e) {
       if (token !== statusCheckToken) return;
       statusCheck = {
@@ -144,7 +152,7 @@
     await invalidate('wave:admin:bans');
     refreshing = false;
     // A ban, restriction or lift may have changed the answer shown.
-    if (statusCheck.state === 'done') await checkStatus();
+    if (statusCheck.state === 'done') await checkStatus(statusCheck.query);
   }
 
   async function applyFilter() {
@@ -282,7 +290,7 @@
       </FormField>
       <div class="check-button">
         <Button
-          onclick={checkStatus}
+          onclick={() => checkStatus()}
           disabled={searchQuery.trim().length === 0}
           loading={statusCheck.state === 'loading'}
         >
