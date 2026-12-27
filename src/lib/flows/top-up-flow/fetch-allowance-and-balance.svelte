@@ -37,6 +37,7 @@
       tokenAddress,
       tokenAllowance: allowance,
       tokenBalance: balance,
+      balanceOwner: address,
     }));
   }
 

@@ -126,6 +126,7 @@
       tokenAddress,
       tokenAllowance: allowance,
       tokenBalance: balance,
+      balanceOwner: address,
       autoWrap: Boolean(selectedAutoWrap),
       autoWrapPair: selectedAutoWrap?.pair,
     }));

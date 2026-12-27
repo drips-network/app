@@ -13,6 +13,11 @@
   import SafeAppDisclaimer from '$lib/components/safe-app-disclaimer/safe-app-disclaimer.svelte';
   import topUp from './methods/top-up';
   import InputWalletAmount from '$lib/components/input-wallet-amount/input-wallet-amount.svelte';
+  import wallet from '$lib/stores/wallet/wallet.store';
+  import getOptionalEnvVar from '$lib/utils/get-optional-env-var/public';
+  import { showFundingHelp } from './funding-help';
+
+  const fundingProvider = getOptionalEnvVar('PUBLIC_USDC_FUNDING_PROVIDER', false, null);
 
   const dispatch = createEventDispatcher<StepComponentEvents>();
 
@@ -83,6 +88,29 @@
     }}
     bind:validationState
   />
+  {#if !$wallet.safe && showFundingHelp(fundingProvider, $wallet.network.chainId, $wallet.address, $context, amount)}
+    <details>
+      <summary>Need more USDC on Ethereum?</summary>
+      <p>
+        On Bitpont you can
+        <a
+          href="https://www.bitpont.com/swap/ethereum/eth/usdc/#swap-workspace"
+          target="_blank"
+          rel="noopener noreferrer">swap ETH on Ethereum</a
+        >
+        or
+        <a
+          href="https://www.bitpont.com/bridge/base/usdc/ethereum/usdc/#bridgeTicket"
+          target="_blank"
+          rel="noopener noreferrer">bridge USDC from Base</a
+        >. Check the receiving wallet, minimum received, gas and provider fees before signing.
+      </p>
+      <p>
+        After the USDC arrives, reopen this top-up to refresh your balance. Adding funds to Drips is
+        a separate step.
+      </p>
+    </details>
+  {/if}
   <SafeAppDisclaimer disclaimerType="drips" />
   {#snippet actions()}
     {#if backButton}
@@ -91,6 +119,7 @@
           context.set({
             tokenAddress: undefined,
             tokenBalance: undefined,
+            balanceOwner: undefined,
             tokenAllowance: undefined,
             autoWrap: false,
           });
