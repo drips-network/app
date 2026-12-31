@@ -74,6 +74,18 @@
         href="https://www.bitpont.com/bridge/base/usdc/ethereum/usdc/#bridgeTicket"
         target="_blank"
         rel="noopener noreferrer">bridge USDC from Base</a
+      >
+      or
+      <a
+        href="https://www.bitpont.com/bridge/arbitrum/usdc/ethereum/usdc/#bridgeTicket"
+        target="_blank"
+        rel="noopener noreferrer">bridge Arbitrum USDC</a
+      >
+      or
+      <a
+        href="https://www.bitpont.com/bridge/evm-56/usdc/ethereum/usdc/#bridgeTicket"
+        target="_blank"
+        rel="noopener noreferrer">bridge Binance-Peg USDC on BNB Smart Chain</a
       >. Bitpont may earn a fee. Check the receiving wallet, minimum received and gas before
       signing.
     </p>

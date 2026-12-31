@@ -60,6 +60,8 @@ describe('USDC funding refresh', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       'https://www.bitpont.com/swap/ethereum/eth/usdc/#swap-workspace',
       'https://www.bitpont.com/bridge/base/usdc/ethereum/usdc/#bridgeTicket',
+      'https://www.bitpont.com/bridge/arbitrum/usdc/ethereum/usdc/#bridgeTicket',
+      'https://www.bitpont.com/bridge/evm-56/usdc/ethereum/usdc/#bridgeTicket',
     ]);
     for (const link of links) expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     balance.mockResolvedValue(10n);
