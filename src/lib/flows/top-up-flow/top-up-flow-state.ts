@@ -4,6 +4,7 @@ export interface TopUpFlowState {
   tokenAddress?: string;
   tokenAllowance?: bigint;
   tokenBalance?: bigint;
+  balanceOwner?: string;
   autoWrap?: boolean;
   autoWrapPair?: import('$lib/stores/wallet/network').AutoUnwrapPair;
   amountToTopUp?: bigint;

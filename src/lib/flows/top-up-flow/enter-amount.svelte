@@ -13,6 +13,10 @@
   import SafeAppDisclaimer from '$lib/components/safe-app-disclaimer/safe-app-disclaimer.svelte';
   import topUp from './methods/top-up';
   import InputWalletAmount from '$lib/components/input-wallet-amount/input-wallet-amount.svelte';
+  import getOptionalEnvVar from '$lib/utils/get-optional-env-var/public';
+  import FundingPanel from './funding-panel.svelte';
+
+  const fundingProvider = getOptionalEnvVar('PUBLIC_USDC_FUNDING_PROVIDER', false, null);
 
   const dispatch = createEventDispatcher<StepComponentEvents>();
 
@@ -83,6 +87,9 @@
     }}
     bind:validationState
   />
+  {#if fundingProvider === 'bitpont'}
+    <FundingPanel {context} {amount} provider={fundingProvider} />
+  {/if}
   <SafeAppDisclaimer disclaimerType="drips" />
   {#snippet actions()}
     {#if backButton}
@@ -91,6 +98,7 @@
           context.set({
             tokenAddress: undefined,
             tokenBalance: undefined,
+            balanceOwner: undefined,
             tokenAllowance: undefined,
             autoWrap: false,
           });
